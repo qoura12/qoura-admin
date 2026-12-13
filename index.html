@@ -473,11 +473,22 @@
     setMsg("", "");
   }
 
+  function plusDays(n) {
+    var d = new Date();
+    d.setDate(d.getDate() + n);
+    return d.toISOString().slice(0, 10);
+  }
+
   async function setStatus(g, status, verb) {
     if (busy) return;
     busy = true;
     setMsg("بيتم التحديث...", "");
-    var res = await sb.from("gyms").update({ status: status }).eq("id", g.id).select("id,status");
+    var patch = { status: status };
+    if (status === "active") {
+      var left = daysLeft(g.sub_ends_at);
+      if (left === null || left < 0) patch.sub_ends_at = plusDays(30);
+    }
+    var res = await sb.from("gyms").update(patch).eq("id", g.id).select("id,status,sub_ends_at");
     busy = false;
     if (res.error) {
       setMsg("فشل التحديث: " + res.error.message, "err");
@@ -490,7 +501,12 @@
       await loadGyms();
       return;
     }
-    for (var i = 0; i < gyms.length; i++) if (gyms[i].id === g.id) gyms[i].status = status;
+    for (var i = 0; i < gyms.length; i++) {
+      if (gyms[i].id === g.id) {
+        gyms[i].status = status;
+        if (res.data[0].sub_ends_at) gyms[i].sub_ends_at = res.data[0].sub_ends_at;
+      }
+    }
     render();
     setMsg("", "");
     toast(verb + " " + (g.name || "الجيم") + " ✅");
