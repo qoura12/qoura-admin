@@ -115,15 +115,22 @@
   /* ---- site design system ---- */
   body {
     font-family: "IBM Plex Sans Arabic", "Cairo", -apple-system, "Segoe UI", Tahoma, sans-serif;
-    background:
-      radial-gradient(900px 620px at 82% -8%, rgba(245,183,25,.16), transparent 62%),
-      radial-gradient(760px 560px at 6% 104%, rgba(56,189,248,.10), transparent 60%),
-      #050B1A;
+    background: #050B1A;
+  }
+  /* ---- site background photo ---- */
+  body::after {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background-image:
+      linear-gradient(180deg, rgba(5,11,26,.18) 0%, rgba(5,11,26,.62) 42%, rgba(5,11,26,.93) 78%, #050B1A 100%),
+      url("assets/hero.jpg");
+    background-position: center top, center top;
+    background-size: 100% 100%, cover;
+    background-repeat: no-repeat, no-repeat;
   }
   body::before {
     content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
-    background-image: linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px),
-                      linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+    background-image: linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px);
     background-size: 56px 56px;
     -webkit-mask-image: radial-gradient(circle at 50% 18%, #000 26%, transparent 74%);
     mask-image: radial-gradient(circle at 50% 18%, #000 26%, transparent 74%);
@@ -143,6 +150,17 @@
     padding: 26px;
   }
   #login { max-width: 440px; }
+  body.on-login .wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 28px 20px; }
+  body.on-login header { display: none; }
+  @media (min-width: 561px) {
+    body.on-login .wrap { align-items: flex-end; padding-bottom: 9vh; }
+  }
+  body.on-login #login {
+    width: 100%;
+    background: rgba(9,18,38,.80);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    border-color: rgba(40,56,90,.9);
+  }
   #panel { background: transparent; border: 0; box-shadow: none; padding: 0; }
   label { font-size: 13px; color: #8A93A6; }
   input { border-radius: 14px; background: #0A1428; border: 1px solid #1E2A45; padding: 14px 16px; font-size: 15px; }
@@ -268,6 +286,8 @@
   .toast div.err { border-color: #7A3A3A; color: #F0817F; }
   /* ---- mobile polish ---- */
   @media (max-width: 560px) {
+    body::after { background-size: 100% 100%, 100% auto; }
+    body.on-login .wrap { padding: 22px 14px; }
     .wrap { padding: 26px 14px 64px; }
     .banner { border-radius: 18px; }
     .topbar { gap: 10px; margin-bottom: 14px; padding-bottom: 12px; flex-wrap: wrap; }
@@ -817,6 +837,7 @@
   }
 
   function showSignedOut() {
+    document.body.classList.add("on-login");
     $("panel").classList.add("hide");
     $("login").classList.remove("hide");
     $("who").textContent = "";
@@ -825,6 +846,7 @@
   }
 
   async function showSignedIn(user) {
+    document.body.classList.remove("on-login");
     $("login").classList.add("hide");
     $("panel").classList.remove("hide");
     $("who").textContent = (user && user.email) || "";
