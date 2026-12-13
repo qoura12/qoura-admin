@@ -73,6 +73,7 @@
     gap: 12px; margin-bottom: 16px; flex-wrap: nowrap;
   }
   .topbar .ghost { flex: 0 0 auto; }
+  .tb-right { display: flex; gap: 8px; align-items: center; flex: 0 0 auto; }
   .who { font-size: 13px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .who b { color: var(--txt); font-weight: 600; direction: ltr; unicode-bidi: isolate; }
   .row {
@@ -265,9 +266,13 @@
   @media (max-width: 560px) {
     .wrap { padding: 26px 14px 64px; }
     .banner { border-radius: 18px; }
-    .topbar { gap: 8px; margin-bottom: 14px; padding-bottom: 12px; }
-    .who { font-size: 11.5px; white-space: normal; overflow: visible; text-overflow: clip;
-           word-break: break-all; line-height: 1.45; }
+    .topbar { gap: 10px; margin-bottom: 14px; padding-bottom: 12px; flex-wrap: wrap; }
+    .tb-right { gap: 8px; }
+    .topbar .ghost { padding: 8px 12px; font-size: 12.5px; }
+    .topbar .ghost .icon { width: 15px; height: 15px; flex: 0 0 15px; }
+    .topbar .who { flex: 1 1 100%; order: 3; }
+    .who { font-size: 12px; white-space: normal; overflow: visible; text-overflow: clip;
+           word-break: break-all; line-height: 1.5; }
     .topbar .ghost { padding: 8px 14px; font-size: 12.5px; }
 
     .toolbar { padding: 16px 16px 14px; border-radius: 22px; }
@@ -330,7 +335,10 @@
 
   <section id="panel" class="card hide">
     <div class="topbar">
-      <button class="ghost" id="signout">خروج</button>
+      <div class="tb-right">
+        <button class="ghost" id="signout">خروج</button>
+        <button class="ghost" id="ping">تنشيط القاعدة</button>
+      </div>
       <div class="who"><span>مسجّل كـ</span> <b id="who" dir="ltr"></b></div>
     </div>
     <div id="notAdmin" class="notice hide">الحساب ده مش حساب أدمن، فمش هتقدر تشوف الجيمات أو توافق عليها.</div>
@@ -740,6 +748,8 @@
   (function decorate() {
     var signout = $("signout");
     if (signout) signout.insertBefore(iconEl("logout"), signout.firstChild);
+    pingLabel();
+    $("ping").onclick = function () { pingDb(false); };
 
     var tabIcons = { all: "list", pending: "clock", active: "checkCircle", suspended: "ban" };
     var chips = document.querySelectorAll("#tabs .chip");
@@ -767,6 +777,36 @@
     };
   }
   $("q").addEventListener("input", function () { q = this.value.trim(); render(); });
+
+  var PING_KEY = "qoura_last_ping";
+
+  function pingLabel() {
+    var btn = $("ping");
+    if (!btn) return;
+    var last = null;
+    try { last = window.localStorage.getItem(PING_KEY); } catch (e) { last = null; }
+    btn.textContent = "";
+    btn.appendChild(iconEl("refresh"));
+    btn.appendChild(document.createTextNode("تنشيط"));
+    btn.title = last ? "آخر تنشيط: " + fmtDate(last) : "تنشيط قاعدة البيانات";
+  }
+
+  async function pingDb(quiet) {
+    var targets = [SUPABASE_URL + "/rest/v1/", SUPABASE_URL + "/auth/v1/health"];
+    for (var i = 0; i < targets.length; i++) {
+      try {
+        var res = await fetch(targets[i], { headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY } });
+        if (res.status && res.status < 500) {
+          try { window.localStorage.setItem(PING_KEY, new Date().toISOString()); } catch (e) {}
+          pingLabel();
+          if (!quiet) toast("القاعدة شغالة ✅");
+          return true;
+        }
+      } catch (e) {}
+    }
+    if (!quiet) toast("مقدرناش نوصل للقاعدة", "err");
+    return false;
+  }
 
   function showSignedOut() {
     $("panel").classList.add("hide");
@@ -813,6 +853,8 @@
     if (sb) await sb.auth.signOut();
     showSignedOut();
   };
+
+  setTimeout(function () { pingDb(true); }, 800);
 
   if (sb) {
     sb.auth.getSession().then(function (r) {
