@@ -2,26 +2,24 @@ name: supabase-keepalive
 
 on:
   schedule:
-    - cron: "23 2 * * *"
+    - cron: "23 0 * * *"
   workflow_dispatch:
 
 jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Ping Supabase so the free project never pauses
+      - name: Keep the free Supabase project awake
         run: |
           set -u
-          ok=0
-          for url in \
-            "https://nwvigsifcdxiyzernrtm.supabase.co/rest/v1/" \
-            "https://nwvigsifcdxiyzernrtm.supabase.co/auth/v1/health"
-          do
-            code=$(curl -s -o /dev/null -m 20 -w "%{http_code}" \
-              -H "apikey: sb_publishable_dgwrpLk5RDhXdIe-kVsdcw_vg-pKqbQ" \
-              -H "Authorization: Bearer sb_publishable_dgwrpLk5RDhXdIe-kVsdcw_vg-pKqbQ" \
-              "$url" || echo "000")
-            echo "$url -> $code"
-            if [ "$code" -ge 200 ] && [ "$code" -lt 500 ]; then ok=1; fi
-          done
-          if [ "$ok" -ne 1 ]; then echo "no successful ping"; exit 1; fi
+          url="https://nwvigsifcdxiyzernrtm.supabase.co/rest/v1/rpc/keepalive"
+          key="sb_publishable_dgwrpLk5RDhXdIe-kVsdcw_vg-pKqbQ"
+          body=$(curl -s -m 25 -w "\n%{http_code}" -H "apikey: $key" "$url" || echo "000")
+          code=$(printf '%s' "$body" | tail -n1)
+          stamp=$(printf '%s' "$body" | head -n1)
+          echo "status=$code body=$stamp"
+          if [ "$code" != "200" ]; then echo "keepalive failed"; exit 1; fi
+          case "$stamp" in
+            *20[0-9][0-9]-*) echo "keepalive ok";;
+            *) echo "no timestamp in response"; exit 1;;
+          esac
