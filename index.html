@@ -792,19 +792,21 @@
   }
 
   async function pingDb(quiet) {
-    var targets = [SUPABASE_URL + "/rest/v1/", SUPABASE_URL + "/auth/v1/health"];
-    for (var i = 0; i < targets.length; i++) {
-      try {
-        var res = await fetch(targets[i], { headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY } });
-        if (res.status && res.status < 500) {
-          try { window.localStorage.setItem(PING_KEY, new Date().toISOString()); } catch (e) {}
-          pingLabel();
-          if (!quiet) toast("القاعدة شغالة ✅");
-          return true;
-        }
-      } catch (e) {}
+    try {
+      var res = await fetch(SUPABASE_URL + "/rest/v1/rpc/keepalive", {
+        headers: { apikey: SUPABASE_KEY }
+      });
+      var body = await res.text();
+      if (res.ok && /^\s*"?\d{4}-/.test(body)) {
+        try { window.localStorage.setItem(PING_KEY, new Date().toISOString()); } catch (e) {}
+        pingLabel();
+        if (!quiet) toast("القاعدة اتنشطت ✅");
+        return true;
+      }
+      if (!quiet) toast("القاعدة ردّت " + res.status, "err");
+    } catch (e) {
+      if (!quiet) toast("مقدرناش نوصل للقاعدة", "err");
     }
-    if (!quiet) toast("مقدرناش نوصل للقاعدة", "err");
     return false;
   }
 
