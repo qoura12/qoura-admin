@@ -1,0 +1,27 @@
+name: supabase-keepalive
+
+on:
+  schedule:
+    - cron: "23 2 * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase so the free project never pauses
+        run: |
+          set -u
+          ok=0
+          for url in \
+            "https://nwvigsifcdxiyzernrtm.supabase.co/rest/v1/" \
+            "https://nwvigsifcdxiyzernrtm.supabase.co/auth/v1/health"
+          do
+            code=$(curl -s -o /dev/null -m 20 -w "%{http_code}" \
+              -H "apikey: sb_publishable_dgwrpLk5RDhXdIe-kVsdcw_vg-pKqbQ" \
+              -H "Authorization: Bearer sb_publishable_dgwrpLk5RDhXdIe-kVsdcw_vg-pKqbQ" \
+              "$url" || echo "000")
+            echo "$url -> $code"
+            if [ "$code" -ge 200 ] && [ "$code" -lt 500 ]; then ok=1; fi
+          done
+          if [ "$ok" -ne 1 ]; then echo "no successful ping"; exit 1; fi
