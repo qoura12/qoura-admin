@@ -197,6 +197,56 @@
   .actions { order: 2; margin-inline-start: auto; margin-top: 14px; }
   .actions button { border-radius: 12px; padding: 9px 16px; font-size: 13.5px; }
   .row.pending { background: linear-gradient(160deg, #1A1A2E 0%, #0D1425 100%); border-inline-end-color: #F5B719; }
+
+
+  /* ---- v4: stats, tabs, search, modal, toast ---- */
+  .stats { display: flex; gap: 12px; margin: 0 0 16px; flex-wrap: wrap; }
+  .stat { flex: 1 1 150px; background: linear-gradient(165deg,#0F1D3C 0%,#0A1329 100%);
+          border: 1px solid #1D2D52; border-radius: 18px; padding: 14px 18px; }
+  .stat .k { font-size: 12.5px; color: #8FA1C2; }
+  .stat .v { font-family: "Reem Kufi","IBM Plex Sans Arabic",sans-serif; font-size: 25px; color: #fff; margin-top: 4px; }
+  .stat .v.gold { color: #F5B719; }
+  .tools2 { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 18px; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { background: #0F1B38; color: #8FA1C2; border: 1.5px solid #243659; border-radius: 999px;
+          padding: 8px 16px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .chip:hover { filter: brightness(1.1); }
+  .chip.on { background: rgba(245,183,25,.12); color: #F5B719; border-color: #7A5B12; }
+  .chip b { font-weight: 700; margin-inline-start: 6px; opacity: .85; }
+  .search { flex: 1 1 190px; display: flex; align-items: center; gap: 8px;
+            background: #0A1428; border: 1px solid #1E2A45; border-radius: 14px; padding: 10px 14px; }
+  .search input { border: 0; background: transparent; padding: 0; margin: 0; font-size: 14px; width: 100%; }
+  .search input:focus { outline: none; }
+  .renew { font-size: 13px; color: #8FA1C2; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .renew .badge { font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; border: 1px solid; }
+  .renew .badge.ok { color: #1FE08F; border-color: #14A56A; background: rgba(20,165,106,.10); }
+  .renew .badge.warn { color: #F5B719; border-color: #7A5B12; background: rgba(245,183,25,.08); }
+  .renew .badge.bad { color: #F0817F; border-color: #7A3A3A; background: rgba(226,112,110,.08); }
+  .mini { background: transparent; color: #8FA1C2; border: 1px solid #243659; border-radius: 999px;
+          padding: 8px 16px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .mini:hover { color: #fff; border-color: #3A5285; }
+  .modal { position: fixed; inset: 0; background: rgba(3,7,17,.72); display: flex;
+           align-items: center; justify-content: center; padding: 20px; z-index: 60; }
+  .modal .box { background: linear-gradient(180deg,#0C1730 0%,#0A1428 100%); border: 1px solid #1E2A45;
+                border-radius: 20px; padding: 22px; width: 100%; max-width: 400px;
+                box-shadow: 0 26px 64px rgba(0,0,0,.55); }
+  .modal h3 { margin: 0 0 14px; font-family: "Reem Kufi","IBM Plex Sans Arabic",sans-serif; font-size: 18px; color: #fff; }
+  .modal p { margin: 0 0 16px; font-size: 14px; color: #8FA1C2; }
+  .modal input { margin-bottom: 0; }
+  .mActions { display: flex; gap: 10px; justify-content: flex-start; margin-top: 18px; }
+  .mActions .primary { width: auto; padding: 11px 22px; font-size: 15px; }
+  .mActions .ghost { background: #0F1B38; color: #fff; border: 1.5px solid #2C3F6B; padding: 11px 22px; }
+  .toast { position: fixed; inset-inline: 0; bottom: 22px; display: flex; justify-content: center;
+           pointer-events: none; z-index: 70; }
+  .toast div { background: #12203F; border: 1px solid #2C3F6B; color: #E9EEF9; padding: 12px 20px;
+               border-radius: 14px; font-size: 14px; box-shadow: 0 18px 40px rgba(0,0,0,.5);
+               opacity: 0; transform: translateY(8px); transition: .18s ease; }
+  .toast div.show { opacity: 1; transform: none; }
+  .toast div.err { border-color: #7A3A3A; color: #F0817F; }
+  @media (max-width: 560px) {
+    .stat { flex: 1 1 100%; }
+    .actions { width: 100%; margin-inline-start: 0; }
+  }
 </style>
 </head>
 <body>
@@ -220,20 +270,52 @@
       <div class="who"><span>مسجّل كـ</span> <b id="who" dir="ltr"></b></div>
     </div>
     <div id="notAdmin" class="notice hide">الحساب ده مش حساب أدمن، فمش هتقدر تشوف الجيمات أو توافق عليها.</div>
-    <div id="summary" class="summary"></div>
+
+    <div class="stats">
+      <div class="stat"><div class="k">جيمات مفعّلة</div><div class="v" id="stActive">0</div></div>
+      <div class="stat"><div class="k">الإيراد الشهري المتوقع</div><div class="v gold" id="stRev">0</div></div>
+      <div class="stat"><div class="k">في انتظار الموافقة</div><div class="v" id="stPending">0</div></div>
+    </div>
+
+    <div class="tools2">
+      <div class="tabs" id="tabs">
+        <button class="chip on" data-tab="all">الكل<b id="cAll">0</b></button>
+        <button class="chip" data-tab="pending">في انتظار<b id="cPending">0</b></button>
+        <button class="chip" data-tab="active">مفعّل<b id="cActive">0</b></button>
+        <button class="chip" data-tab="suspended">موقوف<b id="cSusp">0</b></button>
+      </div>
+      <label class="search"><input id="q" type="search" placeholder="ابحث بالاسم أو الإيميل"></label>
+    </div>
+
     <div id="list"></div>
     <div class="msg" id="msg"></div>
   </section>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<div class="modal hide" id="modal">
+  <div class="box">
+    <h3 id="mTitle"></h3>
+    <p id="mText"></p>
+    <input id="mInput" class="hide" dir="ltr">
+    <div class="mActions">
+      <button class="ghost" id="mCancel">إلغاء</button>
+      <button class="primary" id="mOk">تأكيد</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><div></div></div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
 <script>
   var SUPABASE_URL = "https://nwvigsifcdxiyzernrtm.supabase.co";
   var SUPABASE_KEY = "sb_publishable_dgwrpLk5RDhXdIe-kVsdcw_vg-pKqbQ";
+  var PRICE = 500;
 
   function safeStorage() {
     try {
-      var k = "__qoura_test__";
+      var k = "qoura_test";
       window.localStorage.setItem(k, "1");
       window.localStorage.removeItem(k);
       return window.localStorage;
@@ -253,19 +335,28 @@
     sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
       auth: { storage: safeStorage(), persistSession: true, autoRefreshToken: true }
     });
-  } catch (e) {
-    sb = null;
-  }
+  } catch (e) { sb = null; }
 
   var $ = function (id) { return document.getElementById(id); };
   var STATUS = { pending: "في انتظار الموافقة", active: "مفعّل", suspended: "موقوف" };
   var gyms = [];
   var busy = false;
+  var tab = "all";
+  var q = "";
 
   function setMsg(text, kind) {
     var el = $("msg");
     el.textContent = text || "";
     el.className = "msg" + (kind ? " " + kind : "");
+  }
+
+  var toastTimer = null;
+  function toast(text, kind) {
+    var box = $("toast").firstElementChild;
+    box.textContent = text;
+    box.className = kind === "err" ? "err show" : "show";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { box.className = kind === "err" ? "err" : ""; }, 3200);
   }
 
   function fmtDate(value) {
@@ -277,129 +368,120 @@
     });
   }
 
+  function fmtDay(value) {
+    var d = new Date(value);
+    if (isNaN(d.getTime())) return "";
+    return d.toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" });
+  }
+
+  function daysLeft(value) {
+    if (!value) return null;
+    var d = new Date(value);
+    if (isNaN(d.getTime())) return null;
+    var today = new Date();
+    today.setHours(0, 0, 0, 0);
+    d.setHours(0, 0, 0, 0);
+    return Math.round((d - today) / 86400000);
+  }
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+
   function makeButton(label, cls, handler) {
-    var b = document.createElement("button");
-    b.className = cls;
-    b.textContent = (label === "إيقاف" ? "❚❚  " : "") + label;
+    var b = el("button", cls + (label === "إيقاف" ? " stop" : ""), label);
     b.onclick = handler;
     return b;
   }
 
-  function gymRow(g) {
-    var row = document.createElement("div");
-    row.className = "row" + (g.status === "pending" ? " pending" : "");
-
-    var info = document.createElement("div");
-    info.className = "info";
-    var name = document.createElement("div");
-    name.className = "name";
-    name.textContent = g.name || "(بدون اسم)";
-    info.appendChild(name);
-    var owner = g.owner_email ? g.owner_email : (g.owner_id ? "مالك: " + String(g.owner_id).slice(0, 8) : "");
-    if (owner) {
-      var lbl = document.createElement("div");
-      lbl.className = "lbl";
-      lbl.textContent = "مسجل كـ:";
-      info.appendChild(lbl);
-      var mail = document.createElement("div");
-      mail.className = "mail";
-      mail.textContent = owner;
-      info.appendChild(mail);
-    }
-    var when = fmtDate(g.created_at);
-    if (when) {
-      var date = document.createElement("div");
-      date.className = "date";
-      date.dir = "ltr";
-      date.textContent = when;
-      info.appendChild(date);
-    }
-
-    var pill = document.createElement("span");
-    pill.className = "pill p-" + g.status;
-    pill.textContent = STATUS[g.status] || g.status;
-
-    var actions = document.createElement("div");
-    actions.className = "actions";
-    if (g.status === "pending") {
-      actions.appendChild(makeButton("موافقة", "ok", function () { return setStatus(g, "active"); }));
-      actions.appendChild(makeButton("رفض", "off", function () { return setStatus(g, "suspended"); }));
-    } else if (g.status === "active") {
-      actions.appendChild(makeButton("إيقاف", "ghost", function () { return setStatus(g, "suspended"); }));
+  /* ---------- modal ---------- */
+  var modalOk = null;
+  function openModal(opts) {
+    $("mTitle").textContent = opts.title || "";
+    $("mText").textContent = opts.text || "";
+    var inp = $("mInput");
+    if (opts.input) {
+      inp.classList.remove("hide");
+      inp.value = opts.value || "";
+      inp.placeholder = opts.placeholder || "";
     } else {
-      actions.appendChild(makeButton("إعادة تفعيل", "ghost", function () { return setStatus(g, "active"); }));
+      inp.classList.add("hide");
     }
-
-    row.appendChild(info);
-    row.appendChild(pill);
-    row.appendChild(actions);
-    return row;
+    $("mOk").textContent = opts.ok || "تأكيد";
+    modalOk = opts.onOk;
+    $("modal").classList.remove("hide");
+    if (opts.input) setTimeout(function () { inp.focus(); inp.select(); }, 30);
   }
+  function closeModal() { $("modal").classList.add("hide"); modalOk = null; }
+  $("mCancel").onclick = closeModal;
+  $("mOk").onclick = function () {
+    var fn = modalOk;
+    var val = $("mInput").value.trim();
+    closeModal();
+    if (fn) fn(val);
+  };
+  $("mInput").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") $("mOk").click();
+    if (e.key === "Escape") closeModal();
+  });
 
-  function render() {
-    var list = $("list");
-    list.textContent = "";
-    var pending = 0;
-    for (var p = 0; p < gyms.length; p++) if (gyms[p].status === "pending") pending++;
-    $("summary").textContent = gyms.length
-      ? gyms.length + " جيم" + (pending ? " · " + pending + " في انتظار الموافقة" : "")
-      : "";
-    if (!gyms.length) {
-      var empty = document.createElement("div");
-      empty.className = "empty";
-      empty.textContent = "مفيش جيمات لسه.";
-      list.appendChild(empty);
-      return;
-    }
-    for (var i = 0; i < gyms.length; i++) list.appendChild(gymRow(gyms[i]));
+  /* ---------- data ---------- */
+  function normalise(rows) {
+    return rows.map(function (g) {
+      return {
+        id: g.id,
+        name: g.name,
+        status: g.status,
+        created_at: g.created_at,
+        owner_email: g.owner_email || null,
+        owner_id: g.owner_id || null,
+        sub_ends_at: g.sub_ends_at || null
+      };
+    }).sort(function (a, b) { return new Date(b.created_at) - new Date(a.created_at); });
   }
 
   async function loadGyms() {
     setMsg("بتحميل الجيمات...", "");
     var rows = null;
 
-    var viaFn = await sb.rpc("admin_list_gyms");
+    var viaFn = await sb.rpc("admin_list_gyms_v2");
+    if (viaFn.error) viaFn = await sb.rpc("admin_list_gyms");
     if (!viaFn.error && Array.isArray(viaFn.data)) {
-      rows = viaFn.data.map(function (g) {
-        return {
-          id: g.id, name: g.name, status: g.status,
-          created_at: g.created_at, owner_email: g.owner_email, owner_id: null
-        };
-      });
+      rows = viaFn.data;
     } else {
       var viaTable = await sb.from("gyms")
-        .select("id,name,status,created_at,owner_id")
+        .select("id,name,status,created_at,owner_id,sub_ends_at")
         .order("created_at", { ascending: false });
       if (viaTable.error) {
-        setMsg("تعذر تحميل الجيمات: " + viaTable.error.message, "err");
-        return;
+        var plain = await sb.from("gyms")
+          .select("id,name,status,created_at,owner_id")
+          .order("created_at", { ascending: false });
+        if (plain.error) {
+          setMsg("تعذر تحميل الجيمات: " + plain.error.message, "err");
+          return;
+        }
+        viaTable = plain;
       }
-      rows = (viaTable.data || []).map(function (g) {
-        return {
-          id: g.id, name: g.name, status: g.status,
-          created_at: g.created_at, owner_email: null, owner_id: g.owner_id
-        };
-      });
+      rows = viaTable.data || [];
     }
 
-    rows.sort(function (a, b) { return new Date(b.created_at) - new Date(a.created_at); });
-    gyms = rows;
+    gyms = normalise(rows || []);
     render();
     setMsg("", "");
   }
 
-  async function setStatus(g, status) {
+  async function setStatus(g, status, verb) {
     if (busy) return;
     busy = true;
     setMsg("بيتم التحديث...", "");
-    var res = await sb.from("gyms")
-      .update({ status: status })
-      .eq("id", g.id)
-      .select("id,status");
+    var res = await sb.from("gyms").update({ status: status }).eq("id", g.id).select("id,status");
     busy = false;
-
     if (res.error) {
       setMsg("فشل التحديث: " + res.error.message, "err");
+      toast("مقدرناش نحدّث " + (g.name || "الجيم"), "err");
       return;
     }
     var confirmed = Array.isArray(res.data) && res.data.length === 1 && res.data[0].status === status;
@@ -408,19 +490,171 @@
       await loadGyms();
       return;
     }
-    for (var i = 0; i < gyms.length; i++) {
-      if (gyms[i].id === g.id) gyms[i].status = status;
-    }
+    for (var i = 0; i < gyms.length; i++) if (gyms[i].id === g.id) gyms[i].status = status;
     render();
-    setMsg(status === "active" ? "تم تفعيل " + (g.name || "الجيم") + "." : "تم إيقاف " + (g.name || "الجيم") + ".", "good");
+    setMsg("", "");
+    toast(verb + " " + (g.name || "الجيم") + " ✅");
   }
+
+  function askStatus(g, status, verb, question) {
+    openModal({
+      title: verb + " " + (g.name || "الجيم") + "؟",
+      text: question,
+      ok: verb,
+      onOk: function () { setStatus(g, status, verb); }
+    });
+  }
+
+  function askRenew(g) {
+    var base = new Date();
+    var left = daysLeft(g.sub_ends_at);
+    if (g.sub_ends_at && left !== null && left > 0) base = new Date(g.sub_ends_at);
+    base.setDate(base.getDate() + 30);
+    var value = base.toISOString().slice(0, 10);
+    openModal({
+      title: "تجديد اشتراك " + (g.name || "الجيم"),
+      text: "اكتب تاريخ نهاية الاشتراك (سنة-شهر-يوم). الافتراضي ٣٠ يوم من النهاردة.",
+      input: true,
+      value: value,
+      placeholder: "2027-01-13",
+      ok: "حفظ",
+      onOk: async function (val) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) {
+          toast("التاريخ لازم يكون بالشكل 2027-01-13", "err");
+          return;
+        }
+        setMsg("بيتم الحفظ...", "");
+        var res = await sb.from("gyms").update({ sub_ends_at: val }).eq("id", g.id).select("id,sub_ends_at");
+        if (res.error) {
+          setMsg("فشل حفظ تاريخ التجديد: " + res.error.message, "err");
+          toast("مقدرناش نحفظ التاريخ", "err");
+          return;
+        }
+        if (!Array.isArray(res.data) || res.data.length !== 1) {
+          setMsg("التاريخ ما اتأكدش من قاعدة البيانات.", "err");
+          await loadGyms();
+          return;
+        }
+        g.sub_ends_at = res.data[0].sub_ends_at || val;
+        render();
+        setMsg("", "");
+        toast("اتجدد لحد " + fmtDay(g.sub_ends_at) + " ✅");
+      }
+    });
+  }
+
+  function renewInfo(g) {
+    var left = daysLeft(g.sub_ends_at);
+    if (left === null) {
+      if (g.status === "pending") return null;
+      var plain = el("div", "renew");
+      plain.appendChild(el("span", null, "تاريخ التجديد غير محدد"));
+      return plain;
+    }
+    var wrap = el("div", "renew");
+    wrap.appendChild(el("span", null, "التجديد " + fmtDay(g.sub_ends_at)));
+    var badge = el("span", "badge " + (left < 0 ? "bad" : left <= 7 ? "warn" : "ok"));
+    badge.textContent = left < 0 ? "خلص من " + Math.abs(left) + " يوم" : "باقي " + left + " يوم";
+    wrap.appendChild(badge);
+    return wrap;
+  }
+
+  function gymRow(g) {
+    var row = el("div", "row" + (g.status === "pending" ? " pending" : ""));
+
+    var info = el("div", "info");
+    var owner = g.owner_email ? g.owner_email : (g.owner_id ? "مالك: " + String(g.owner_id).slice(0, 8) : "");
+    if (owner) info.appendChild(el("div", "lbl", "مسجل كـ:"));
+
+    var line = el("div", "line");
+    line.appendChild(el("div", "name", g.name || "(بدون اسم)"));
+    if (owner) {
+      var mail = el("div", "mail", owner);
+      line.appendChild(mail);
+    }
+    info.appendChild(line);
+
+    var when = fmtDate(g.created_at);
+    if (when) {
+      var date = el("div", "date", when);
+      date.dir = "ltr";
+      info.appendChild(date);
+    }
+    var rn = renewInfo(g);
+    if (rn) info.appendChild(rn);
+
+    var pill = el("span", "pill p-" + g.status, STATUS[g.status] || g.status);
+
+    var actions = el("div", "actions");
+    if (g.status === "pending") {
+      actions.appendChild(makeButton("موافقة", "ok", function () { return setStatus(g, "active", "اتفعّل"); }));
+      actions.appendChild(makeButton("رفض", "off", function () {
+        return askStatus(g, "suspended", "رفض", "الجيم مش هيقدر يستخدم التطبيق بعد الرفض.");
+      }));
+    } else if (g.status === "active") {
+      actions.appendChild(makeButton("إيقاف", "ghost", function () {
+        return askStatus(g, "suspended", "إيقاف", "الجيم مش هيقدر يستخدم التطبيق لحد ما ترجّعه.");
+      }));
+    } else {
+      actions.appendChild(makeButton("إعادة تفعيل", "ghost", function () { return setStatus(g, "active", "رجع اشتغل"); }));
+    }
+    actions.appendChild(makeButton("تجديد", "mini", function () { askRenew(g); }));
+
+    row.appendChild(info);
+    if (g.status !== "pending") row.appendChild(pill);
+    row.appendChild(actions);
+    return row;
+  }
+
+  function matches(g) {
+    if (tab !== "all" && g.status !== tab) return false;
+    if (!q) return true;
+    var needle = q.toLowerCase();
+    return (g.name || "").toLowerCase().indexOf(needle) >= 0 ||
+           (g.owner_email || "").toLowerCase().indexOf(needle) >= 0;
+  }
+
+  function render() {
+    var counts = { all: gyms.length, pending: 0, active: 0, suspended: 0 };
+    for (var i = 0; i < gyms.length; i++) {
+      if (counts[gyms[i].status] !== undefined) counts[gyms[i].status]++;
+    }
+    $("cAll").textContent = counts.all;
+    $("cPending").textContent = counts.pending;
+    $("cActive").textContent = counts.active;
+    $("cSusp").textContent = counts.suspended;
+    $("stActive").textContent = counts.active;
+    $("stPending").textContent = counts.pending;
+    $("stRev").textContent = (counts.active * PRICE).toLocaleString("en-US") + " ج";
+
+    var list = $("list");
+    list.textContent = "";
+    var shown = gyms.filter(matches);
+    if (!shown.length) {
+      var empty = el("div", "empty",
+        gyms.length ? "مفيش نتايج في التبويب ده." : "مفيش جيمات لسه.");
+      list.appendChild(empty);
+      return;
+    }
+    for (var j = 0; j < shown.length; j++) list.appendChild(gymRow(shown[j]));
+  }
+
+  var tabButtons = document.querySelectorAll("#tabs .chip");
+  for (var t = 0; t < tabButtons.length; t++) {
+    tabButtons[t].onclick = function () {
+      tab = this.getAttribute("data-tab");
+      for (var k = 0; k < tabButtons.length; k++) tabButtons[k].classList.remove("on");
+      this.classList.add("on");
+      render();
+    };
+  }
+  $("q").addEventListener("input", function () { q = this.value.trim(); render(); });
 
   function showSignedOut() {
     $("panel").classList.add("hide");
     $("login").classList.remove("hide");
     $("who").textContent = "";
     $("list").textContent = "";
-    $("summary").textContent = "";
     setMsg("", "");
   }
 
@@ -432,7 +666,6 @@
     if (role !== "admin") {
       $("notAdmin").classList.remove("hide");
       $("list").textContent = "";
-      $("summary").textContent = "";
       setMsg("", "");
       return;
     }
@@ -474,5 +707,6 @@
     $("loginMsg").textContent = OFFLINE_MSG;
   }
 </script>
+
 </body>
 </html>
