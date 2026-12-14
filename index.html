@@ -143,6 +143,7 @@
     box-shadow: 0 10px 26px rgba(245,183,25,.22);
   }
   .sub { font-size: 14px; color: #8A93A6; margin-top: 9px; }
+  .rec__title { font-family: "Reem Kufi", "IBM Plex Sans Arabic", sans-serif; font-size: 20px; margin-bottom: 14px; }
   .card {
     border-radius: 22px; border: 1px solid rgba(255,255,255,.09);
     background: rgba(10,20,40,.52);
@@ -150,13 +151,13 @@
     box-shadow: 0 26px 64px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.05);
     padding: 26px;
   }
-  #login { max-width: 440px; }
+  #login, #recover { max-width: 440px; }
   body.on-login .wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 28px 20px; }
   body.on-login header { display: none; }
   @media (min-width: 561px) {
     body.on-login .wrap { align-items: flex-end; padding-bottom: 9vh; }
   }
-  body.on-login #login {
+  body.on-login #login, body.on-login #recover {
     width: 100%;
     background: rgba(9,18,38,.80);
     -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
@@ -361,6 +362,18 @@
     <div class="msg err" id="loginMsg"></div>
   </section>
 
+  <section id="recover" class="card hide">
+    <div class="rec__title">تعيين باسورد جديد</div>
+    <div id="recForm">
+      <label for="np">الباسورد الجديد</label>
+      <input id="np" type="password" dir="ltr" autocomplete="new-password" placeholder="••••••••">
+      <label for="np2">تأكيد الباسورد</label>
+      <input id="np2" type="password" dir="ltr" autocomplete="new-password" placeholder="••••••••">
+      <button class="primary" id="savepass">حفظ الباسورد</button>
+    </div>
+    <div class="msg" id="recMsg"></div>
+  </section>
+
   <section id="panel" class="card hide">
     <div class="topbar">
       <div class="tb-right">
@@ -473,6 +486,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var STATUS = { pending: "في انتظار الموافقة", active: "مفعّل", suspended: "موقوف" };
   var gyms = [];
+  var inRecovery = false;
   var busy = false;
   var tab = "all";
   var q = "";
@@ -848,6 +862,7 @@
   }
 
   async function showSignedIn(user) {
+    if (inRecovery) return;
     document.body.classList.remove("on-login");
     $("login").classList.add("hide");
     $("panel").classList.remove("hide");
@@ -886,10 +901,101 @@
     showSignedOut();
   };
 
+  /* ---------- password recovery (reset link) ---------- */
+  var hashNow = location.hash || "";
+  var hasRecoveryHash = /type=recovery/.test(hashNow);
+  var hasRecoveryError = /error_code=|error_description=|error=access_denied/.test(hashNow);
+  var RECOVERY_EXPIRED = "اللينك ده انتهت صلاحيته أو مش صالح. ارجع لصفحة الدخول واطلب لينك استعادة باسورد جديد.";
+
+  function clearRecoveryHash() {
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+  }
+
+  function showRecovery(expired) {
+    inRecovery = true;
+    document.body.classList.add("on-login");
+    $("login").classList.add("hide");
+    $("panel").classList.add("hide");
+    $("recover").classList.remove("hide");
+    $("np").value = "";
+    $("np2").value = "";
+    $("loginMsg").textContent = "";
+    if (expired) {
+      $("recForm").classList.add("hide");
+      $("recMsg").className = "msg err";
+      $("recMsg").textContent = RECOVERY_EXPIRED;
+    } else {
+      $("recForm").classList.remove("hide");
+      $("recMsg").className = "msg";
+      $("recMsg").textContent = "";
+    }
+  }
+
+  function leaveRecovery(message) {
+    inRecovery = false;
+    $("recover").classList.add("hide");
+    $("np").value = "";
+    $("np2").value = "";
+    $("recMsg").textContent = "";
+    clearRecoveryHash();
+    showSignedOut();
+    if (message) $("loginMsg").textContent = message;
+  }
+
+  if (sb) {
+    sb.auth.onAuthStateChange(function (event) {
+      if (event === "PASSWORD_RECOVERY") {
+        clearRecoveryHash();
+        showRecovery(false);
+      }
+    });
+  }
+
+  /* Show the recovery card immediately when the URL carries a reset link, so the
+     form appears even if the session check is slow or the token is already dead. */
+  if (hasRecoveryError) showRecovery(true);
+  else if (hasRecoveryHash) showRecovery(false);
+
+  $("savepass").onclick = async function () {
+    var p1 = $("np").value;
+    var p2 = $("np2").value;
+    $("recMsg").className = "msg err";
+    if (!sb) { $("recMsg").textContent = OFFLINE_MSG; return; }
+    if (!p1 || p1.length < 8) { $("recMsg").textContent = "الباسورد لازم يكون 8 حروف أو أكتر."; return; }
+    if (p1 !== p2) { $("recMsg").textContent = "الباسوردين مش زي بعض."; return; }
+    $("savepass").disabled = true;
+    var res = await sb.auth.updateUser({ password: p1 });
+    $("savepass").disabled = false;
+    $("np").value = "";
+    $("np2").value = "";
+    if (res && res.error) {
+      var m = String(res.error.message || "");
+      if (/session|jwt|token/i.test(m)) {
+        $("recForm").classList.add("hide");
+        $("recMsg").textContent = RECOVERY_EXPIRED;
+      } else {
+        $("recMsg").textContent = m;
+      }
+      return;
+    }
+    $("recMsg").className = "msg good";
+    $("recMsg").textContent = "تم تعيين الباسورد الجديد ✅";
+    setTimeout(async function () {
+      try { await sb.auth.signOut(); } catch (e) {}
+      leaveRecovery("تم تغيير الباسورد. سجّل دخول بالباسورد الجديد.");
+    }, 1600);
+  };
+
+  $("np2").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") $("savepass").click();
+  });
+
   setTimeout(function () { pingDb(true); }, 800);
 
   if (sb) {
     sb.auth.getSession().then(function (r) {
+      if (hasRecoveryError) { showRecovery(true); return; }
+      if (hasRecoveryHash || inRecovery) { showRecovery(false); return; }
       var session = r && r.data ? r.data.session : null;
       if (session && session.user) showSignedIn(session.user);
       else showSignedOut();
